@@ -1,0 +1,1632 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>家庭资产账本</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-primary: #0a0a0f;
+            --bg-secondary: #12121a;
+            --bg-card: #1a1a25;
+            --accent: #00d4aa;
+            --accent-light: #00ffcc;
+            --danger: #ff6b6b;
+            --warning: #ffd93d;
+            --text-primary: #ffffff;
+            --text-secondary: #8b8b9e;
+            --border: rgba(255, 255, 255, 0.08);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 30px 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 30px;
+            background: linear-gradient(135deg, var(--bg-card) 0%, var(--bg-secondary) 100%);
+            border-radius: 20px;
+            border: 1px solid var(--border);
+        }
+
+        header h1 {
+            font-size: 32px;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent) 0%, var(--accent-light) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 8px;
+        }
+
+        header p {
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .tab {
+            padding: 12px 24px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .tab:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .tab.active {
+            background: var(--accent);
+            color: var(--bg-primary);
+            border-color: var(--accent);
+        }
+
+        .panel {
+            display: none;
+        }
+
+        .panel.active {
+            display: block;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 25px;
+        }
+
+        .card h3 {
+            color: var(--text-secondary);
+            font-size: 13px;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .card h3 .icon {
+            font-size: 18px;
+        }
+
+        .stat-value {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--accent);
+        }
+
+        .stat-value.expense {
+            color: var(--danger);
+        }
+
+        .stat-value.usd {
+            color: var(--warning);
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-top: 5px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            color: var(--text-secondary);
+            font-size: 13px;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        input[type="date"],
+        input[type="number"],
+        input[type="text"],
+        select {
+            width: 100%;
+            padding: 14px 16px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text-primary);
+            font-size: 15px;
+            transition: all 0.3s ease;
+        }
+
+        input:focus,
+        select:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(0, 212, 170, 0.1);
+        }
+
+        button {
+            padding: 14px 28px;
+            background: linear-gradient(135deg, var(--accent) 0%, #00b894 100%);
+            color: var(--bg-primary);
+            border: none;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(0, 212, 170, 0.3);
+        }
+
+        button.secondary {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+        }
+
+        button.danger {
+            background: var(--danger);
+        }
+
+        button.add-btn {
+            padding: 10px 16px;
+            font-size: 13px;
+            background: rgba(0, 212, 170, 0.15);
+            color: var(--accent);
+            border: 1px dashed var(--accent);
+        }
+
+        button.add-btn:hover {
+            background: rgba(0, 212, 170, 0.25);
+            box-shadow: none;
+            transform: none;
+        }
+
+        .exchange-rate-box {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 20px;
+            background: rgba(0, 212, 170, 0.1);
+            border-radius: 12px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+
+        .exchange-rate-box label {
+            margin-bottom: 0;
+            white-space: nowrap;
+        }
+
+        .exchange-rate-box input {
+            max-width: 120px;
+        }
+
+        /* 多账户输入区域 */
+        .account-section {
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .account-section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .account-section-header h4 {
+            color: var(--text-primary);
+            font-size: 15px;
+            font-weight: 600;
+        }
+
+        .account-section-header .total {
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        .account-section-header .total.usd {
+            color: var(--warning);
+        }
+
+        .account-section-header .total.cny {
+            color: var(--accent);
+        }
+
+        .account-section-header .total.expense {
+            color: var(--danger);
+        }
+
+        .account-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .account-item {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .account-item input[type="text"] {
+            flex: 1;
+            min-width: 100px;
+        }
+
+        .account-item input[type="number"] {
+            width: 140px;
+        }
+
+        .account-item .remove-btn {
+            padding: 10px 12px;
+            background: rgba(255, 107, 107, 0.15);
+            color: var(--danger);
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.2s ease;
+        }
+
+        .account-item .remove-btn:hover {
+            background: rgba(255, 107, 107, 0.3);
+            transform: none;
+            box-shadow: none;
+        }
+
+        .chart-container {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 25px;
+            margin-bottom: 30px;
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .chart-header h3 {
+            color: var(--text-primary);
+            font-size: 18px;
+        }
+
+        .period-selector {
+            display: flex;
+            gap: 8px;
+        }
+
+        .period-btn {
+            padding: 8px 16px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-secondary);
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .period-btn:hover,
+        .period-btn.active {
+            background: var(--accent);
+            color: var(--bg-primary);
+            border-color: var(--accent);
+        }
+
+        .chart-wrapper {
+            position: relative;
+            height: 350px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            color: var(--text-secondary);
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        td {
+            font-size: 14px;
+        }
+
+        tr:hover {
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .amount-usd {
+            color: var(--warning);
+        }
+
+        .amount-cny {
+            color: var(--accent);
+        }
+
+        .amount-expense {
+            color: var(--danger);
+        }
+
+        .action-btns {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 12px;
+            border-radius: 6px;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .summary-card {
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .summary-card .value {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .summary-card .label {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-secondary);
+        }
+
+        .empty-state svg {
+            width: 80px;
+            height: 80px;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+
+        .detail-toggle {
+            color: var(--accent);
+            cursor: pointer;
+            font-size: 12px;
+            text-decoration: underline;
+        }
+
+        .account-details {
+            display: none;
+            margin-top: 10px;
+            padding: 10px;
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            font-size: 13px;
+        }
+
+        .account-details.show {
+            display: block;
+        }
+
+        .account-details div {
+            display: flex;
+            justify-content: space-between;
+            padding: 5px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .account-details div:last-child {
+            border-bottom: none;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 15px;
+            }
+
+            header h1 {
+                font-size: 24px;
+            }
+
+            .stat-value {
+                font-size: 22px;
+            }
+
+            .chart-wrapper {
+                height: 250px;
+            }
+
+            table {
+                font-size: 13px;
+            }
+
+            th, td {
+                padding: 10px 8px;
+            }
+
+            .account-item {
+                flex-wrap: wrap;
+            }
+
+            .account-item input[type="text"],
+            .account-item input[type="number"] {
+                flex: 1;
+                min-width: 120px;
+            }
+
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--bg-card);
+            border-radius: 20px;
+            padding: 30px;
+            max-width: 600px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        .modal-header h3 {
+            font-size: 20px;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 24px;
+            cursor: pointer;
+            padding: 0;
+        }
+
+        .close-btn:hover {
+            color: var(--text-primary);
+            transform: none;
+            box-shadow: none;
+        }
+
+        .year-selector {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .year-selector select {
+            max-width: 150px;
+        }
+
+        /* 汇总卡片样式优化 */
+        .summary-row {
+            display: flex;
+            gap: 20px;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid var(--border);
+        }
+
+        .summary-item {
+            flex: 1;
+        }
+
+        .summary-item .label {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-bottom: 5px;
+        }
+
+        .summary-item .value {
+            font-size: 20px;
+            font-weight: 700;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>💰 家庭资产账本</h1>
+            <p>记录每日资产，追踪财富增长 · 支持多账户管理</p>
+        </header>
+
+        <div class="tabs">
+            <div class="tab active" onclick="showPanel('record')">📝 记录资产</div>
+            <div class="tab" onclick="showPanel('history')">📋 历史记录</div>
+            <div class="tab" onclick="showPanel('charts')">📊 数据分析</div>
+            <div class="tab" onclick="showPanel('settings')">⚙️ 设置</div>
+        </div>
+
+        <!-- 记录资产面板 -->
+        <div id="record" class="panel active">
+            <div class="exchange-rate-box">
+                <label>当前汇率 1 USD =</label>
+                <input type="number" id="exchangeRate" value="7.25" step="0.01" onchange="saveExchangeRate(); updateAllTotals();">
+                <span>CNY</span>
+            </div>
+
+            <div class="form-group">
+                <label>📅 日期</label>
+                <input type="date" id="recordDate" style="max-width: 200px;">
+            </div>
+
+            <div class="grid">
+                <!-- 美金账户 -->
+                <div class="card">
+                    <h3><span class="icon">💵</span> 美金账户余额</h3>
+                    <div class="account-section">
+                        <div class="account-section-header">
+                            <h4>账户列表</h4>
+                            <span class="total usd" id="usdTotal">$0.00</span>
+                        </div>
+                        <div class="account-list" id="usdAccountList">
+                            <div class="account-item">
+                                <input type="text" placeholder="账户名称" value="主账户">
+                                <input type="number" placeholder="金额" step="0.01" oninput="updateUsdTotal()">
+                                <button class="remove-btn" onclick="removeAccount(this, 'usd')">✕</button>
+                            </div>
+                        </div>
+                        <button class="add-btn" style="width: 100%; margin-top: 15px;" onclick="addAccount('usd')">+ 添加美金账户</button>
+                    </div>
+                </div>
+
+                <!-- 人民币账户 -->
+                <div class="card">
+                    <h3><span class="icon">💴</span> 人民币账户余额</h3>
+                    <div class="account-section">
+                        <div class="account-section-header">
+                            <h4>账户列表</h4>
+                            <span class="total cny" id="cnyTotal">¥0.00</span>
+                        </div>
+                        <div class="account-list" id="cnyAccountList">
+                            <div class="account-item">
+                                <input type="text" placeholder="账户名称" value="主账户">
+                                <input type="number" placeholder="金额" step="0.01" oninput="updateCnyTotal()">
+                                <button class="remove-btn" onclick="removeAccount(this, 'cny')">✕</button>
+                            </div>
+                        </div>
+                        <button class="add-btn" style="width: 100%; margin-top: 15px;" onclick="addAccount('cny')">+ 添加人民币账户</button>
+                    </div>
+                </div>
+
+                <!-- 消费记录 -->
+                <div class="card">
+                    <h3><span class="icon">🛒</span> 今日消费</h3>
+                    <div class="account-section">
+                        <div class="account-section-header">
+                            <h4>消费明细</h4>
+                            <span class="total expense" id="expenseTotal">¥0.00</span>
+                        </div>
+                        <div class="account-list" id="expenseList">
+                            <div class="account-item">
+                                <input type="text" placeholder="消费项目" value="日常消费">
+                                <input type="number" placeholder="金额" step="0.01" oninput="updateExpenseTotal()">
+                                <button class="remove-btn" onclick="removeAccount(this, 'expense')">✕</button>
+                            </div>
+                        </div>
+                        <button class="add-btn" style="width: 100%; margin-top: 15px;" onclick="addAccount('expense')">+ 添加消费项目</button>
+                    </div>
+                </div>
+
+                <!-- 实时汇总 -->
+                <div class="card">
+                    <h3><span class="icon">📊</span> 实时汇总</h3>
+                    <div style="margin-bottom: 20px;">
+                        <div class="stat-label">美金总余额</div>
+                        <div class="stat-value usd" id="displayUsd">$0.00</div>
+                    </div>
+                    <div style="margin-bottom: 20px;">
+                        <div class="stat-label">人民币总余额</div>
+                        <div class="stat-value" id="displayCny">¥0.00</div>
+                    </div>
+                    <div style="margin-bottom: 20px;">
+                        <div class="stat-label">美金折合人民币</div>
+                        <div class="stat-value" id="displayUsdToCny">¥0.00</div>
+                    </div>
+                    <div style="margin-bottom: 20px; padding-top: 20px; border-top: 1px solid var(--border);">
+                        <div class="stat-label">总资产 (人民币)</div>
+                        <div class="stat-value" id="displayTotal" style="font-size: 32px;">¥0.00</div>
+                    </div>
+                    <div>
+                        <div class="stat-label">今日总消费</div>
+                        <div class="stat-value expense" id="displayExpense">¥0.00</div>
+                    </div>
+                    
+                    <button style="width: 100%; margin-top: 25px;" onclick="saveRecord()">💾 保存今日记录</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 历史记录面板 -->
+        <div id="history" class="panel">
+            <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 15px;">
+                    <h3 style="margin: 0;">历史记录</h3>
+                    <div style="display: flex; gap: 10px;">
+                        <button class="secondary btn-sm" onclick="exportData()">📤 导出数据</button>
+                        <button class="secondary btn-sm" onclick="document.getElementById('importFile').click()">📥 导入数据</button>
+                        <input type="file" id="importFile" accept=".json" style="display: none;" onchange="importData(event)">
+                    </div>
+                </div>
+                <div style="overflow-x: auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>日期</th>
+                                <th>美金余额</th>
+                                <th>人民币余额</th>
+                                <th>总资产(CNY)</th>
+                                <th>消费</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="historyTable">
+                        </tbody>
+                    </table>
+                </div>
+                <div id="emptyHistory" class="empty-state" style="display: none;">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                    </svg>
+                    <p>暂无记录，快去添加第一条吧！</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 数据分析面板 -->
+        <div id="charts" class="panel">
+            <div class="year-selector">
+                <label>选择年份：</label>
+                <select id="chartYear" onchange="updateCharts()"></select>
+            </div>
+
+            <div class="summary-grid" id="summaryGrid">
+            </div>
+
+            <div class="chart-container">
+                <div class="chart-header">
+                    <h3>📈 资产变化趋势</h3>
+                    <div class="period-selector">
+                        <button class="period-btn active" onclick="changePeriod('day', this)">按天</button>
+                        <button class="period-btn" onclick="changePeriod('week', this)">按周</button>
+                        <button class="period-btn" onclick="changePeriod('month', this)">按月</button>
+                        <button class="period-btn" onclick="changePeriod('year', this)">按年</button>
+                    </div>
+                </div>
+                <div class="chart-wrapper">
+                    <canvas id="assetChart"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <div class="chart-header">
+                    <h3>💸 消费趋势</h3>
+                </div>
+                <div class="chart-wrapper">
+                    <canvas id="expenseChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- 设置面板 -->
+        <div id="settings" class="panel">
+            <div class="grid">
+                <div class="card">
+                    <h3>汇率设置</h3>
+                    <div class="form-group">
+                        <label>默认汇率 (1 USD = ? CNY)</label>
+                        <input type="number" id="defaultRate" step="0.01" value="7.25">
+                    </div>
+                    <button onclick="saveSettings()">保存设置</button>
+                </div>
+                <div class="card">
+                    <h3>数据管理</h3>
+                    <p style="color: var(--text-secondary); margin-bottom: 20px; font-size: 14px;">
+                        所有数据存储在本地浏览器中，清除浏览器数据会导致记录丢失。建议定期导出备份。
+                    </p>
+                    <button class="danger" onclick="clearAllData()">🗑️ 清除所有数据</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 编辑模态框 -->
+    <div class="modal" id="editModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>编辑记录</h3>
+                <button class="close-btn" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="form-group">
+                <label>日期</label>
+                <input type="date" id="editDate" disabled>
+            </div>
+            
+            <!-- 编辑美金账户 -->
+            <div class="account-section">
+                <div class="account-section-header">
+                    <h4>💵 美金账户</h4>
+                    <span class="total usd" id="editUsdTotal">$0.00</span>
+                </div>
+                <div class="account-list" id="editUsdList"></div>
+                <button class="add-btn" style="width: 100%; margin-top: 10px;" onclick="addEditAccount('usd')">+ 添加账户</button>
+            </div>
+
+            <!-- 编辑人民币账户 -->
+            <div class="account-section">
+                <div class="account-section-header">
+                    <h4>💴 人民币账户</h4>
+                    <span class="total cny" id="editCnyTotal">¥0.00</span>
+                </div>
+                <div class="account-list" id="editCnyList"></div>
+                <button class="add-btn" style="width: 100%; margin-top: 10px;" onclick="addEditAccount('cny')">+ 添加账户</button>
+            </div>
+
+            <!-- 编辑消费 -->
+            <div class="account-section">
+                <div class="account-section-header">
+                    <h4>🛒 消费明细</h4>
+                    <span class="total expense" id="editExpenseTotal">¥0.00</span>
+                </div>
+                <div class="account-list" id="editExpenseList"></div>
+                <button class="add-btn" style="width: 100%; margin-top: 10px;" onclick="addEditAccount('expense')">+ 添加消费</button>
+            </div>
+
+            <div style="display: flex; gap: 10px; margin-top: 20px;">
+                <button onclick="updateRecord()">保存修改</button>
+                <button class="secondary" onclick="closeModal()">取消</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 详情模态框 -->
+    <div class="modal" id="detailModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>📋 账户详情</h3>
+                <button class="close-btn" onclick="closeDetailModal()">&times;</button>
+            </div>
+            <div id="detailContent"></div>
+        </div>
+    </div>
+
+    <script>
+        // 数据存储
+        let records = JSON.parse(localStorage.getItem('familyAssets') || '[]');
+        let exchangeRate = parseFloat(localStorage.getItem('exchangeRate') || '7.25');
+        let currentPeriod = 'day';
+        let assetChart = null;
+        let expenseChart = null;
+        let editingDate = null;
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('recordDate').value = new Date().toISOString().split('T')[0];
+            document.getElementById('exchangeRate').value = exchangeRate;
+            document.getElementById('defaultRate').value = exchangeRate;
+            
+            renderHistory();
+            initYearSelector();
+            updateCharts();
+        });
+
+        // 显示面板
+        function showPanel(panelId) {
+            document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.getElementById(panelId).classList.add('active');
+            event.target.classList.add('active');
+            
+            if (panelId === 'charts') {
+                setTimeout(updateCharts, 100);
+            }
+        }
+
+        // 添加账户
+        function addAccount(type) {
+            const listId = type === 'expense' ? 'expenseList' : type + 'AccountList';
+            const list = document.getElementById(listId);
+            const placeholder = type === 'expense' ? '消费项目' : '账户名称';
+            const defaultName = type === 'expense' ? '其他消费' : '新账户';
+            
+            const item = document.createElement('div');
+            item.className = 'account-item';
+            item.innerHTML = `
+                <input type="text" placeholder="${placeholder}" value="${defaultName}">
+                <input type="number" placeholder="金额" step="0.01" oninput="update${type.charAt(0).toUpperCase() + type.slice(1)}Total()">
+                <button class="remove-btn" onclick="removeAccount(this, '${type}')">✕</button>
+            `;
+            list.appendChild(item);
+        }
+
+        // 移除账户
+        function removeAccount(btn, type) {
+            const list = btn.closest('.account-list');
+            if (list.children.length > 1) {
+                btn.closest('.account-item').remove();
+                if (type === 'usd') updateUsdTotal();
+                else if (type === 'cny') updateCnyTotal();
+                else updateExpenseTotal();
+            } else {
+                alert('至少保留一个条目！');
+            }
+        }
+
+        // 更新美金总额
+        function updateUsdTotal() {
+            const items = document.querySelectorAll('#usdAccountList .account-item');
+            let total = 0;
+            items.forEach(item => {
+                const amount = parseFloat(item.querySelector('input[type="number"]').value) || 0;
+                total += amount;
+            });
+            document.getElementById('usdTotal').textContent = `$${total.toLocaleString('en-US', {minimumFractionDigits: 2})}`;
+            updateAllTotals();
+        }
+
+        // 更新人民币总额
+        function updateCnyTotal() {
+            const items = document.querySelectorAll('#cnyAccountList .account-item');
+            let total = 0;
+            items.forEach(item => {
+                const amount = parseFloat(item.querySelector('input[type="number"]').value) || 0;
+                total += amount;
+            });
+            document.getElementById('cnyTotal').textContent = `¥${total.toLocaleString('zh-CN', {minimumFractionDigits: 2})}`;
+            updateAllTotals();
+        }
+
+        // 更新消费总额
+        function updateExpenseTotal() {
+            const items = document.querySelectorAll('#expenseList .account-item');
+            let total = 0;
+            items.forEach(item => {
+                const amount = parseFloat(item.querySelector('input[type="number"]').value) || 0;
+                total += amount;
+            });
+            document.getElementById('expenseTotal').textContent = `¥${total.toLocaleString('zh-CN', {minimumFractionDigits: 2})}`;
+            updateAllTotals();
+        }
+
+        // 更新所有汇总显示
+        function updateAllTotals() {
+            const usdItems = document.querySelectorAll('#usdAccountList .account-item');
+            const cnyItems = document.querySelectorAll('#cnyAccountList .account-item');
+            const expenseItems = document.querySelectorAll('#expenseList .account-item');
+            const rate = parseFloat(document.getElementById('exchangeRate').value) || 7.25;
+
+            let usdTotal = 0, cnyTotal = 0, expenseTotal = 0;
+
+            usdItems.forEach(item => {
+                usdTotal += parseFloat(item.querySelector('input[type="number"]').value) || 0;
+            });
+
+            cnyItems.forEach(item => {
+                cnyTotal += parseFloat(item.querySelector('input[type="number"]').value) || 0;
+            });
+
+            expenseItems.forEach(item => {
+                expenseTotal += parseFloat(item.querySelector('input[type="number"]').value) || 0;
+            });
+
+            const usdToCny = usdTotal * rate;
+            const total = cnyTotal + usdToCny;
+
+            document.getElementById('displayUsd').textContent = `$${usdTotal.toLocaleString('en-US', {minimumFractionDigits: 2})}`;
+            document.getElementById('displayCny').textContent = `¥${cnyTotal.toLocaleString('zh-CN', {minimumFractionDigits: 2})}`;
+            document.getElementById('displayUsdToCny').textContent = `¥${usdToCny.toLocaleString('zh-CN', {minimumFractionDigits: 2})}`;
+            document.getElementById('displayTotal').textContent = `¥${total.toLocaleString('zh-CN', {minimumFractionDigits: 2})}`;
+            document.getElementById('displayExpense').textContent = `¥${expenseTotal.toLocaleString('zh-CN', {minimumFractionDigits: 2})}`;
+        }
+
+        // 获取账户数据
+        function getAccountsData(listId) {
+            const items = document.querySelectorAll(`#${listId} .account-item`);
+            const accounts = [];
+            items.forEach(item => {
+                const name = item.querySelector('input[type="text"]').value || '未命名';
+                const amount = parseFloat(item.querySelector('input[type="number"]').value) || 0;
+                if (amount > 0 || name !== '未命名') {
+                    accounts.push({ name, amount });
+                }
+            });
+            return accounts;
+        }
+
+        // 保存汇率
+        function saveExchangeRate() {
+            exchangeRate = parseFloat(document.getElementById('exchangeRate').value) || 7.25;
+            localStorage.setItem('exchangeRate', exchangeRate);
+        }
+
+        // 保存记录
+        function saveRecord() {
+            const date = document.getElementById('recordDate').value;
+            const rate = parseFloat(document.getElementById('exchangeRate').value) || 7.25;
+
+            if (!date) {
+                alert('请选择日期！');
+                return;
+            }
+
+            const usdAccounts = getAccountsData('usdAccountList');
+            const cnyAccounts = getAccountsData('cnyAccountList');
+            const expenses = getAccountsData('expenseList');
+
+            const usdTotal = usdAccounts.reduce((sum, a) => sum + a.amount, 0);
+            const cnyTotal = cnyAccounts.reduce((sum, a) => sum + a.amount, 0);
+            const expenseTotal = expenses.reduce((sum, a) => sum + a.amount, 0);
+            const total = cnyTotal + (usdTotal * rate);
+
+            const existingIndex = records.findIndex(r => r.date === date);
+            const record = {
+                date,
+                usd: usdTotal,
+                cny: cnyTotal,
+                expense: expenseTotal,
+                rate,
+                total,
+                usdAccounts,
+                cnyAccounts,
+                expenses
+            };
+
+            if (existingIndex >= 0) {
+                if (confirm('该日期已有记录，是否覆盖？')) {
+                    records[existingIndex] = record;
+                } else {
+                    return;
+                }
+            } else {
+                records.push(record);
+            }
+
+            records.sort((a, b) => new Date(b.date) - new Date(a.date));
+            localStorage.setItem('familyAssets', JSON.stringify(records));
+
+            alert('保存成功！');
+            renderHistory();
+            initYearSelector();
+            updateCharts();
+            resetInputForm();
+        }
+
+        // 重置输入表单
+        function resetInputForm() {
+            // 重置美金账户
+            document.getElementById('usdAccountList').innerHTML = `
+                <div class="account-item">
+                    <input type="text" placeholder="账户名称" value="主账户">
+                    <input type="number" placeholder="金额" step="0.01" oninput="updateUsdTotal()">
+                    <button class="remove-btn" onclick="removeAccount(this, 'usd')">✕</button>
+                </div>
+            `;
+            // 重置人民币账户
+            document.getElementById('cnyAccountList').innerHTML = `
+                <div class="account-item">
+                    <input type="text" placeholder="账户名称" value="主账户">
+                    <input type="number" placeholder="金额" step="0.01" oninput="updateCnyTotal()">
+                    <button class="remove-btn" onclick="removeAccount(this, 'cny')">✕</button>
+                </div>
+            `;
+            // 重置消费
+            document.getElementById('expenseList').innerHTML = `
+                <div class="account-item">
+                    <input type="text" placeholder="消费项目" value="日常消费">
+                    <input type="number" placeholder="金额" step="0.01" oninput="updateExpenseTotal()">
+                    <button class="remove-btn" onclick="removeAccount(this, 'expense')">✕</button>
+                </div>
+            `;
+            
+            updateUsdTotal();
+            updateCnyTotal();
+            updateExpenseTotal();
+        }
+
+        // 渲染历史记录
+        function renderHistory() {
+            const tbody = document.getElementById('historyTable');
+            const empty = document.getElementById('emptyHistory');
+
+            if (records.length === 0) {
+                tbody.innerHTML = '';
+                empty.style.display = 'block';
+                return;
+            }
+
+            empty.style.display = 'none';
+            tbody.innerHTML = records.map(r => `
+                <tr>
+                    <td>${r.date}</td>
+                    <td class="amount-usd">
+                        $${r.usd.toLocaleString('en-US', {minimumFractionDigits: 2})}
+                        ${r.usdAccounts && r.usdAccounts.length > 1 ? `<br><span class="detail-toggle" onclick="showDetail('${r.date}', 'usd')">查看${r.usdAccounts.length}个账户</span>` : ''}
+                    </td>
+                    <td class="amount-cny">
+                        ¥${r.cny.toLocaleString('zh-CN', {minimumFractionDigits: 2})}
+                        ${r.cnyAccounts && r.cnyAccounts.length > 1 ? `<br><span class="detail-toggle" onclick="showDetail('${r.date}', 'cny')">查看${r.cnyAccounts.length}个账户</span>` : ''}
+                    </td>
+                    <td class="amount-cny">¥${r.total.toLocaleString('zh-CN', {minimumFractionDigits: 2})}</td>
+                    <td class="amount-expense">
+                        ¥${r.expense.toLocaleString('zh-CN', {minimumFractionDigits: 2})}
+                        ${r.expenses && r.expenses.length > 1 ? `<br><span class="detail-toggle" onclick="showDetail('${r.date}', 'expense')">查看${r.expenses.length}笔消费</span>` : ''}
+                    </td>
+                    <td class="action-btns">
+                        <button class="btn-sm secondary" onclick="editRecord('${r.date}')">编辑</button>
+                        <button class="btn-sm danger" onclick="deleteRecord('${r.date}')">删除</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // 显示详情
+        function showDetail(date, type) {
+            const record = records.find(r => r.date === date);
+            if (!record) return;
+
+            let content = '';
+            let title = '';
+            
+            if (type === 'usd' && record.usdAccounts) {
+                title = '💵 美金账户明细';
+                content = record.usdAccounts.map(a => `
+                    <div style="display: flex; justify-content: space-between; padding: 12px; background: var(--bg-secondary); border-radius: 8px; margin-bottom: 8px;">
+                        <span>${a.name}</span>
+                        <span class="amount-usd">$${a.amount.toLocaleString('en-US', {minimumFractionDigits: 2})}</span>
+                    </div>
+                `).join('');
+                content += `<div style="text-align: right; margin-top: 15px; font-size: 18px; font-weight: bold; color: var(--warning);">总计: $${record.usd.toLocaleString('en-US', {minimumFractionDigits: 2})}</div>`;
+            } else if (type === 'cny' && record.cnyAccounts) {
+                title = '💴 人民币账户明细';
+                content = record.cnyAccounts.map(a => `
+                    <div style="display: flex; justify-content: space-between; padding: 12px; background: var(--bg-secondary); border-radius: 8px; margin-bottom: 8px;">
+                        <span>${a.name}</span>
+                        <span class="amount-cny">¥${a.amount.toLocaleString('zh-CN', {minimumFractionDigits: 2})}</span>
+                    </div>
+                `).join('');
+                content += `<div style="text-align: right; margin-top: 15px; font-size: 18px; font-weight: bold; color: var(--accent);">总计: ¥${record.cny.toLocaleString('zh-CN', {minimumFractionDigits: 2})}</div>`;
+            } else if (type === 'expense' && record.expenses) {
+                title = '🛒 消费明细';
+                content = record.expenses.map(a => `
+                    <div style="display: flex; justify-content: space-between; padding: 12px; background: var(--bg-secondary); border-radius: 8px; margin-bottom: 8px;">
+                        <span>${a.name}</span>
+                        <span class="amount-expense">¥${a.amount.toLocaleString('zh-CN', {minimumFractionDigits: 2})}</span>
+                    </div>
+                `).join('');
+                content += `<div style="text-align: right; margin-top: 15px; font-size: 18px; font-weight: bold; color: var(--danger);">总计: ¥${record.expense.toLocaleString('zh-CN', {minimumFractionDigits: 2})}</div>`;
+            }
+
+            document.querySelector('#detailModal .modal-header h3').textContent = title;
+            document.getElementById('detailContent').innerHTML = `<p style="color: var(--text-secondary); margin-bottom: 15px;">日期: ${date}</p>` + content;
+            document.getElementById('detailModal').classList.add('show');
+        }
+
+        function closeDetailModal() {
+            document.getElementById('detailModal').classList.remove('show');
+        }
+
+        // 编辑记录
+        function editRecord(date) {
+            const record = records.find(r => r.date === date);
+            if (!record) return;
+
+            editingDate = date;
+            document.getElementById('editDate').value = record.date;
+
+            // 填充美金账户
+            const usdList = document.getElementById('editUsdList');
+            const usdAccounts = record.usdAccounts || [{ name: '主账户', amount: record.usd }];
+            usdList.innerHTML = usdAccounts.map(a => `
+                <div class="account-item">
+                    <input type="text" placeholder="账户名称" value="${a.name}">
+                    <input type="number" placeholder="金额" step="0.01" value="${a.amount}" oninput="updateEditTotal('usd')">
+                    <button class="remove-btn" onclick="removeEditAccount(this, 'usd')">✕</button>
+                </div>
+            `).join('');
+
+            // 填充人民币账户
+            const cnyList = document.getElementById('editCnyList');
+            const cnyAccounts = record.cnyAccounts || [{ name: '主账户', amount: record.cny }];
+            cnyList.innerHTML = cnyAccounts.map(a => `
+                <div class="account-item">
+                    <input type="text" placeholder="账户名称" value="${a.name}">
+                    <input type="number" placeholder="金额" step="0.01" value="${a.amount}" oninput="updateEditTotal('cny')">
+                    <button class="remove-btn" onclick="removeEditAccount(this, 'cny')">✕</button>
+                </div>
+            `).join('');
+
+            // 填充消费
+            const expenseList = document.getElementById('editExpenseList');
+            const expenses = record.expenses || [{ name: '日常消费', amount: record.expense }];
+            expenseList.innerHTML = expenses.map(a => `
+                <div class="account-item">
+                    <input type="text" placeholder="消费项目" value="${a.name}">
+                    <input type="number" placeholder="金额" step="0.01" value="${a.amount}" oninput="updateEditTotal('expense')">
+                    <button class="remove-btn" onclick="removeEditAccount(this, 'expense')">✕</button>
+                </div>
+            `).join('');
+
+            updateEditTotal('usd');
+            updateEditTotal('cny');
+            updateEditTotal('expense');
+
+            document.getElementById('editModal').classList.add('show');
+        }
+
+        // 更新编辑模态框中的总额
+        function updateEditTotal(type) {
+            const listId = `edit${type.charAt(0).toUpperCase() + type.slice(1)}List`;
+            const items = document.querySelectorAll(`#${listId} .account-item`);
+            let total = 0;
+            items.forEach(item => {
+                total += parseFloat(item.querySelector('input[type="number"]').value) || 0;
+            });
+
+            const totalId = `edit${type.charAt(0).toUpperCase() + type.slice(1)}Total`;
+            if (type === 'usd') {
+                document.getElementById(totalId).textContent = `$${total.toLocaleString('en-US', {minimumFractionDigits: 2})}`;
+            } else {
+                document.getElementById(totalId).textContent = `¥${total.toLocaleString('zh-CN', {minimumFractionDigits: 2})}`;
+            }
+        }
+
+        // 添加编辑账户
+        function addEditAccount(type) {
+            const listId = `edit${type.charAt(0).toUpperCase() + type.slice(1)}List`;
+            const list = document.getElementById(listId);
+            const placeholder = type === 'expense' ? '消费项目' : '账户名称';
+            const defaultName = type === 'expense' ? '其他消费' : '新账户';
+
+            const item = document.createElement('div');
+            item.className = 'account-item';
+            item.innerHTML = `
+                <input type="text" placeholder="${placeholder}" value="${defaultName}">
+                <input type="number" placeholder="金额" step="0.01" oninput="updateEditTotal('${type}')">
+                <button class="remove-btn" onclick="removeEditAccount(this, '${type}')">✕</button>
+            `;
+            list.appendChild(item);
+        }
+
+        // 移除编辑账户
+        function removeEditAccount(btn, type) {
+            const list = btn.closest('.account-list');
+            if (list.children.length > 1) {
+                btn.closest('.account-item').remove();
+                updateEditTotal(type);
+            } else {
+                alert('至少保留一个条目！');
+            }
+        }
+
+        // 获取编辑账户数据
+        function getEditAccountsData(listId) {
+            const items = document.querySelectorAll(`#${listId} .account-item`);
+            const accounts = [];
+            items.forEach(item => {
+                const name = item.querySelector('input[type="text"]').value || '未命名';
+                const amount = parseFloat(item.querySelector('input[type="number"]').value) || 0;
+                accounts.push({ name, amount });
+            });
+            return accounts;
+        }
+
+        // 更新记录
+        function updateRecord() {
+            const index = records.findIndex(r => r.date === editingDate);
+            if (index < 0) return;
+
+            const usdAccounts = getEditAccountsData('editUsdList');
+            const cnyAccounts = getEditAccountsData('editCnyList');
+            const expenses = getEditAccountsData('editExpenseList');
+
+            const usdTotal = usdAccounts.reduce((sum, a) => sum + a.amount, 0);
+            const cnyTotal = cnyAccounts.reduce((sum, a) => sum + a.amount, 0);
+            const expenseTotal = expenses.reduce((sum, a) => sum + a.amount, 0);
+            const rate = records[index].rate || exchangeRate;
+
+            records[index] = {
+                ...records[index],
+                usd: usdTotal,
+                cny: cnyTotal,
+                expense: expenseTotal,
+                total: cnyTotal + (usdTotal * rate),
+                usdAccounts,
+                cnyAccounts,
+                expenses
+            };
+
+            localStorage.setItem('familyAssets', JSON.stringify(records));
+            closeModal();
+            renderHistory();
+            updateCharts();
+            alert('修改成功！');
+        }
+
+        // 删除记录
+        function deleteRecord(date) {
+            if (!confirm('确定要删除这条记录吗？')) return;
+            
+            records = records.filter(r => r.date !== date);
+            localStorage.setItem('familyAssets', JSON.stringify(records));
+            renderHistory();
+            initYearSelector();
+            updateCharts();
+        }
+
+        // 关闭模态框
+        function closeModal() {
+            document.getElementById('editModal').classList.remove('show');
+            editingDate = null;
+        }
+
+        // 初始化年份选择器
+        function initYearSelector() {
+            const years = [...new Set(records.map(r => r.date.substring(0, 4)))].sort().reverse();
+            const currentYear = new Date().getFullYear().toString();
+            
+            if (years.length === 0) {
+                years.push(currentYear);
+            }
+
+            const select = document.getElementById('chartYear');
+            select.innerHTML = years.map(y => `<option value="${y}">${y}年</option>`).join('');
+        }
+
+        // 更新图表
+        function updateCharts() {
+            const year = document.getElementById('chartYear').value || new Date().getFullYear().toString();
+            const yearRecords = records.filter(r => r.date.startsWith(year)).sort((a, b) => new Date(a.date) - new Date(b.date));
+
+            updateSummary(yearRecords, year);
+            
+            const data = aggregateData(yearRecords, currentPeriod);
+            renderAssetChart(data);
+            renderExpenseChart(data);
+        }
+
+        // 更新汇总信息
+        function updateSummary(yearRecords, year) {
+            const grid = document.getElementById('summaryGrid');
+            
+            if (yearRecords.length === 0) {
+                grid.innerHTML = '<div class="empty-state"><p>该年份暂无数据</p></div>';
+                return;
+            }
+
+            const latestRecord = yearRecords[yearRecords.length - 1];
+            const totalExpense = yearRecords.reduce((sum, r) => sum + r.expense, 0);
+            const avgAsset = yearRecords.reduce((sum, r) => sum + r.total, 0) / yearRecords.length;
+
+            grid.innerHTML = `
+                <div class="summary-card">
+                    <div class="value" style="color: var(--accent);">¥${latestRecord.total.toLocaleString('zh-CN', {minimumFractionDigits: 2})}</div>
+                    <div class="label">最新总资产</div>
+                </div>
+                <div class="summary-card">
+                    <div class="value" style="color: var(--warning);">$${latestRecord.usd.toLocaleString('en-US', {minimumFractionDigits: 2})}</div>
+                    <div class="label">最新美金余额</div>
+                </div>
+                <div class="summary-card">
+                    <div class="value" style="color: var(--danger);">¥${totalExpense.toLocaleString('zh-CN', {minimumFractionDigits: 2})}</div>
+                    <div class="label">${year}年总消费</div>
+                </div>
+                <div class="summary-card">
+                    <div class="value" style="color: var(--accent);">¥${avgAsset.toLocaleString('zh-CN', {minimumFractionDigits: 2})}</div>
+                    <div class="label">平均资产</div>
+                </div>
+            `;
+        }
+
+        // 数据聚合
+        function aggregateData(records, period) {
+            if (records.length === 0) return { labels: [], assets: [], expenses: [] };
+
+            let grouped = {};
+
+            records.forEach(r => {
+                let key;
+                const date = new Date(r.date);
+                
+                switch(period) {
+                    case 'day':
+                        key = r.date;
+                        break;
+                    case 'week':
+                        const weekStart = new Date(date);
+                        weekStart.setDate(date.getDate() - date.getDay());
+                        key = weekStart.toISOString().split('T')[0];
+                        break;
+                    case 'month':
+                        key = r.date.substring(0, 7);
+                        break;
+                    case 'year':
+                        key = r.date.substring(0, 4);
+                        break;
+                }
+
+                if (!grouped[key]) {
+                    grouped[key] = { total: 0, expense: 0, count: 0 };
+                }
+                grouped[key].total = r.total;
+                grouped[key].expense += r.expense;
+                grouped[key].count++;
+            });
+
+            const labels = Object.keys(grouped).sort();
+            const assets = labels.map(k => grouped[k].total);
+            const expenses = labels.map(k => grouped[k].expense);
+
+            return { labels, assets, expenses };
+        }
+
+        // 渲染资产图表
+        function renderAssetChart(data) {
+            const ctx = document.getElementById('assetChart').getContext('2d');
+            
+            if (assetChart) {
+                assetChart.destroy();
+            }
+
+            assetChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: data.labels,
+                    datasets: [{
+                        label: '总资产 (CNY)',
+                        data: data.assets,
+                        borderColor: '#00d4aa',
+                        backgroundColor: 'rgba(0, 212, 170, 0.1)',
+                        fill: true,
+                        tension: 0.4,
+                        pointBackgroundColor: '#00d4aa',
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 2,
+                        pointRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: { color: '#8b8b9e' }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            ticks: { color: '#8b8b9e' },
+                            grid: { color: 'rgba(255,255,255,0.05)' }
+                        },
+                        y: {
+                            ticks: { 
+                                color: '#8b8b9e',
+                                callback: value => '¥' + value.toLocaleString()
+                            },
+                            grid: { color: 'rgba(255,255,255,0.05)' }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 渲染消费图表
+        function renderExpenseChart(data) {
+            const ctx = document.getElementById('expenseChart').getContext('2d');
+            
+            if (expenseChart) {
+                expenseChart.destroy();
+            }
+
+            expenseChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: data.labels,
+                    datasets: [{
+                        label: '消费金额 (CNY)',
+                        data: data.expenses,
+                        backgroundColor: 'rgba(255, 107, 107, 0.7)',
+                        borderColor: '#ff6b6b',
+                        borderWidth: 1,
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: { color: '#8b8b9e' }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            ticks: { color: '#8b8b9e' },
+                            grid: { color: 'rgba(255,255,255,0.05)' }
+                        },
+                        y: {
+                            ticks: { 
+                                color: '#8b8b9e',
+                                callback: value => '¥' + value.toLocaleString()
+                            },
+                            grid: { color: 'rgba(255,255,255,0.05)' }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 切换周期
+        function changePeriod(period, btn) {
+            currentPeriod = period;
+            document.querySelectorAll('.period-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            updateCharts();
+        }
+
+        // 导出数据
+        function exportData() {
+            const dataStr = JSON.stringify(records, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `family_assets_${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // 导入数据
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (!Array.isArray(imported)) {
+                        throw new Error('Invalid format');
+                    }
+                    
+                    if (confirm(`即将导入 ${imported.length} 条记录，是否覆盖现有数据？`)) {
+                        records = imported;
+                        localStorage.setItem('familyAssets', JSON.stringify(records));
+                        renderHistory();
+                        initYearSelector();
+                        updateCharts();
+                        alert('导入成功！');
+                    }
+                } catch (err) {
+                    alert('导入失败：文件格式不正确');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        // 保存设置
+        function saveSettings() {
+            exchangeRate = parseFloat(document.getElementById('defaultRate').value) || 7.25;
+            localStorage.setItem('exchangeRate', exchangeRate);
+            document.getElementById('exchangeRate').value = exchangeRate;
+            alert('设置已保存！');
+        }
+
+        // 清除所有数据
+        function clearAllData() {
+            if (confirm('确定要清除所有数据吗？此操作不可恢复！')) {
+                if (confirm('再次确认：所有记录将被永久删除！')) {
+                    records = [];
+                    localStorage.removeItem('familyAssets');
+                    renderHistory();
+                    initYearSelector();
+                    updateCharts();
+                    alert('所有数据已清除！');
+                }
+            }
+        }
+    </script>
+</body>
+</html>
